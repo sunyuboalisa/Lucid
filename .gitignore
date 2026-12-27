@@ -1,0 +1,14 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+src-tauri/target/
+*.log
+.env.local
+outputs/
+.env
+.env.*
+*.pfx
+*.p12
+*.pem
+.DS_Store

@@ -1,0 +1,55 @@
+/* Recent work */
+.now .line,.paper,.future .step{
+ background:#fffefa;border:1px solid #e6e5dd;border-radius:15px;
+ padding:17px 20px;margin-top:12px;gap:14px;align-items:flex-start
+}
+.now .line:focus-within,.now .line:hover,.future .step:hover{border-color:var(--ink)}
+.now .circle{margin-top:3px}
+.line .title{padding:0;overflow-wrap:anywhere}
+.line .title:hover{background:none;filter:none}
+.recordHead,.stamp{display:flex;align-items:baseline;gap:10px}
+.recordHead{justify-content:space-between}
+.recordHead b,.journal b,.step b{font-size:17px;font-weight:600;line-height:1.55}
+.badge,.stamp span{font-size:12px;background:var(--paper);color:var(--ink);padding:2px 9px;border-radius:20px;flex:none}
+.badge[data-status="等待中"]{color:#855629;background:#fff1d8}
+.badge[data-status="已搁置"]{background:#efefec;color:#696960}
+.progress,.obstacle,.next,time{display:block;margin-top:7px;font-size:14px}
+.progress,.next,.obstacle{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:pre-wrap}
+.progress{color:#546660}
+.obstacle{color:#99492b}
+.next{color:var(--ink);font-weight:500}
+.next svg{width:15px;height:15px;vertical-align:-3px;margin-right:7px}
+time{font-size:12px;color:#787871;font-variant-numeric:tabular-nums}
+.title time{margin-top:12px}
+.quiet{text-align:center;font-size:14px;color:#706f69;padding:18px 0}
+.excerpt p,.journal p,.weekly article{overflow-wrap:anywhere;white-space:pre-wrap}
+.excerpt button{padding:0;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.paper time,.stamp time{margin:0}
+.paper{border-left:3px solid #82aa97}
+/* Daily timeline */
+.subhead{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:600;margin:25px 0 12px}
+.subhead:after{content:"";flex:1;height:1px;background:#dedbd3}
+.journal article{position:relative;margin-left:6px;padding:2px 0 20px 24px;border:0;border-left:1px solid #dcc2ae}
+.journal article:last-child{border-color:transparent;padding-bottom:4px}
+.journal article:before{content:"";position:absolute;left:-5px;top:9px;width:7px;height:7px;background:#faf9f5;border:1px solid #aa6846;border-radius:50%}
+.stamp{margin-bottom:6px}
+.journal p{line-height:1.85;margin:4px 0}
+.journal .obstacle{display:block}
+.weekly article{padding:12px 0;border-color:#dfcebb}
+.weekly article b{margin:4px 0;font-weight:600}
+/* Direction and actions */
+blockquote{position:relative;isolation:isolate;margin:0;padding:24px 26px;background:linear-gradient(115deg,#eeedf6,#e4edf6);border-radius:16px}
+blockquote:before{content:"“";font:150px/1 Georgia;position:absolute;right:18px;top:0;color:#ced8e7;z-index:-1}
+blockquote p{font:600 21px/1.85 STSong,SimSun,serif;margin:10px 0}
+.future .step{align-items:center;text-align:left}
+.step em{font:italic 24px Georgia;color:#6578a0}
+.step span{min-width:0;flex:1;overflow-wrap:anywhere}
+.step small{font-size:13px;margin-bottom:3px}
+.unplanned button{overflow-wrap:anywhere;text-align:left}
+@media(max-width:520px){
+ .now .line,.paper,.future .step,blockquote{padding:14px;gap:10px}
+ .recordHead b,.journal b,.step b{font-size:16px}
+ .recordHead{gap:6px}
+ .journal article{padding-left:16px}
+ blockquote p{font-size:19px}
+}
