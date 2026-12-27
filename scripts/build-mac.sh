@@ -13,11 +13,15 @@ export MACOSX_DEPLOYMENT_TARGET=11.0
 export APPLE_SIGNING_IDENTITY="${APPLE_SIGNING_IDENTITY:--}"
 pnpm exec tauri build --ci --target universal-apple-darwin --bundles dmg
 bundle="$CARGO_TARGET_DIR/universal-apple-darwin/release/bundle"
-app="$bundle/macos/Lucid.app"
+# Tauri removes the staging .app for DMG-only builds. Verify the actual download.
+version=$(node scripts/version.mjs)
+disk="$bundle/dmg/Lucid_${version}_universal.dmg"
+hdiutil verify "$disk"
+mount_dir=$(mktemp -d)
+hdiutil attach -readonly -nobrowse -mountpoint "$mount_dir" "$disk"
+trap 'hdiutil detach "$mount_dir" && rmdir "$mount_dir"' EXIT
+app="$mount_dir/Lucid.app"
 codesign --verify --deep --strict "$app"
 exe=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$app/Contents/Info.plist")
 lipo "$app/Contents/MacOS/$exe" -verify_arch arm64 x86_64
-for disk in "$bundle"/dmg/*.dmg; do
-  hdiutil verify "$disk"
-  echo "安装包 $disk"
-done
+echo "安装包 $disk"
