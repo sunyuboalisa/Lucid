@@ -1,5 +1,7 @@
 # Lucid（清醒）
 
+[下载安装包](https://github.com/sunyuboalisa/Lucid/releases) · [构建记录](https://github.com/sunyuboalisa/Lucid/actions/workflows/release.yml) · [版本路线与发版说明](ROADMAP.md)
+
 用「过去、现在、未来」回顾经历、整理当前事务和规划下一步。基于 React、TypeScript、Tauri 2 与 IndexedDB，支持本地使用和可选的 WebDAV 同步。
 
 ## 在 Mac 上构建 DMG
