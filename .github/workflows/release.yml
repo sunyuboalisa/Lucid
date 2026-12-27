@@ -1,0 +1,116 @@
+name: Lucid desktop
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 发布到 GitHub Releases（仅 main）
+        type: boolean
+        required: true
+        default: false
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lucid-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Windows-x64
+            os: windows-2022
+          - platform: macOS-universal
+            os: macos-15
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Check version and install tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "VERSION=$(node scripts/version.mjs)" >> "$GITHUB_ENV"
+          npm install -g pnpm@10.18.1
+          rustup update stable --no-self-update
+          rustup default stable
+          cargo metadata --manifest-path src-tauri/Cargo.toml --locked --no-deps --format-version 1 > /dev/null
+          mkdir -p artifacts
+      - name: Test and build Windows MSI
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm build
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm exec playwright test --workers=1 --reporter=line
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm exec tauri build --ci --bundles msi
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $files = @(Get-ChildItem src-tauri/target/release/bundle/msi/*.msi)
+          if ($files.Count -ne 1) { throw 'Expected one MSI' }
+          7z t $files[0].FullName
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item $files[0].FullName "artifacts/Lucid-$env:VERSION-Windows-x64.msi"
+      - name: Build and verify universal DMG
+        if: runner.os == 'macOS'
+        run: |
+          bash scripts/build-mac.sh
+          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg "artifacts/Lucid-$VERSION-macOS-universal.dmg"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Lucid-${{ matrix.platform }}
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 14
+  release:
+    name: Publish installers
+    if: github.event_name == 'push' || (inputs.publish && github.ref == 'refs/heads/main')
+    needs: build
+    permissions:
+      contents: write
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: Lucid-*
+          merge-multiple: true
+          path: artifacts
+      - name: Verify files and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(node scripts/version.mjs)
+          tag="v$version"
+          test -s "artifacts/Lucid-$version-Windows-x64.msi"
+          test -s "artifacts/Lucid-$version-macOS-universal.dmg"
+          (cd artifacts && sha256sum *.msi *.dmg > SHA256SUMS.txt)
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::error::Release already exists: $tag"
+            exit 1
+          fi
+          if [[ "$GITHUB_REF_TYPE" == branch ]] && gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "::error::Tag already exists: $tag"
+            exit 1
+          fi
+          gh release create "$tag" artifacts/*.msi artifacts/*.dmg artifacts/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --title "Lucid $tag" --notes-file "releases/$tag.md"
+
