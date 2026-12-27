@@ -2,6 +2,14 @@ name: Lucid desktop
 on:
   workflow_dispatch:
     inputs:
+      mac_runner:
+        description: macOS 构建环境（均生成双架构安装包）
+        type: choice
+        default: macos-latest
+        options:
+          - macos-latest
+          - macos-15
+          - macos-15-intel
       publish:
         description: 发布到 GitHub Releases（仅 main）
         type: boolean
@@ -14,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lucid-release-${{ github.ref }}
+  group: lucid-build-${{ github.ref }}-${{ inputs.mac_runner || 'macos-latest' }}
   cancel-in-progress: false
 
 jobs:
@@ -28,7 +36,7 @@ jobs:
           - platform: Windows-x64
             os: windows-2022
           - platform: macOS-universal
-            os: macos-15
+            os: ${{ inputs.mac_runner || 'macos-latest' }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
@@ -78,6 +86,7 @@ jobs:
           retention-days: 14
   release:
     name: Publish installers
+    concurrency: lucid-publish
     if: github.event_name == 'push' || (inputs.publish && github.ref == 'refs/heads/main')
     needs: build
     permissions:
