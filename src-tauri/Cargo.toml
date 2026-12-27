@@ -1,6 +1,6 @@
 [package]
 name = "lucid"
-version = "0.1.0"
+version = "0.1.1"
 description = "Lucid personal journal"
 authors = ["Lucid"]
 license = ""
@@ -24,4 +24,3 @@ tauri = { version = "2.12.7", features = [] }
 
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots"] }
 keyring = { version = "3.6.3", features = ["windows-native", "apple-native"] }
-

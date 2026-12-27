@@ -12,3 +12,4 @@ outputs/
 *.p12
 *.pem
 .DS_Store
+work/

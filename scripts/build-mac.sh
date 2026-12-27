@@ -21,6 +21,7 @@ mount_dir=$(mktemp -d)
 hdiutil attach -readonly -nobrowse -mountpoint "$mount_dir" "$disk"
 trap 'hdiutil detach "$mount_dir" && rmdir "$mount_dir"' EXIT
 app="$mount_dir/Lucid.app"
+cmp src-tauri/icons/icon.icns "$app/Contents/Resources/icon.icns"
 codesign --verify --deep --strict "$app"
 exe=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$app/Contents/Info.plist")
 lipo "$app/Contents/MacOS/$exe" -verify_arch arm64 x86_64

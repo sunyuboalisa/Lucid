@@ -5,7 +5,7 @@ import {Week} from './Week'
 import {useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import Dexie from 'dexie'
-import {Sunrise,LayoutGrid,Layers,BookOpen,Compass,Plus,ChevronRight,ArrowRight,HardDrive,Download,X,Feather,History,Check,Mountain} from 'lucide-react'
+import {Layers,Plus,ChevronRight,ArrowRight,HardDrive,Download,X,Feather,History,Check,Mountain} from 'lucide-react'
 import './style.css'
 import './records.css'
 import {Journal,Excerpt} from './Records'
@@ -106,7 +106,7 @@ function App(){
   </div>
  }
  return <main data-page={page}>
- <header><strong><Sunrise/>Lucid</strong>
+ <header><strong><img src="/lucid.svg" width="38" height="38" alt=""/>Lucid</strong>
  <div ref={menu} className="menu">
  <button onClick={()=>show(!more)} aria-expanded={more} aria-controls={more?'tools':undefined}>更多 <ChevronRight/></button>
  {more&&<section id="tools" className="tools" onClick={e=>{if((e.target as Element).closest("button"))show(false)}}>
@@ -175,10 +175,3 @@ function App(){
  </main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
-
-
-
-
-
-
-
