@@ -1,3 +1,4 @@
+import {Updater,supportsUpdates} from './Updater'
 import {useDav} from './useDav'
 import {Sync} from './Sync'
 import {Landscape} from './Landscape'
@@ -64,6 +65,7 @@ function App(){
  const [note,setNote]=useState(false)
  const [sync,openSync]=useState(false)
  const dav=useDav(entries)
+ const [checks,requestCheck]=useState(0)
  const [more,show]=useState(false)
  const menu=useRef<HTMLDivElement>(null)
  useEffect(()=>{
@@ -114,6 +116,7 @@ function App(){
  <button onClick={()=>start(blank('个人认知'))}>个人认知</button>
  <button onClick={()=>start(blank('每日觉察',prompt))}>每日觉察</button>
  <button onClick={()=>openSync(true)}>WebDAV 同步</button>
+ {supportsUpdates&&<button onClick={()=>requestCheck(n=>n+1)}>检查更新</button>}
  <button onClick={backup}><Download/>导出记录</button>
  </section>}
  </div></header>
@@ -161,6 +164,7 @@ function App(){
  {log.length===0&&<p>还没有记录</p>}
  <Journal items={log} today={today} all/>
  </details>}
+ {supportsUpdates&&<Updater requested={checks} blocked={!!draft||sync||dav.busy||saving||!!text}/>}
  <footer>{dav.prefs.address?<button onClick={()=>openSync(true)}>WebDAV · {dav.prefs.auto?'自动同步':'手动同步'} {dav.busy?'同步中…':dav.status}</button>:'仅保存在本机'}</footer>
  {sync&&<Sync dav={dav} close={()=>openSync(false)}/>}  {draft&&<dialog ref={dialog} onCancel={()=>edit(null)}><form onSubmit={e=>{e.preventDefault();save(draft)}}>
  <div className="heading"><h3>{task?(draft.time?'更新事务':'新建事务'):draft.kind}</h3><button type="button" aria-label="关闭" onClick={()=>edit(null)}><X/></button></div>

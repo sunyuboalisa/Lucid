@@ -75,10 +75,48 @@ async fn dav(
     Ok((code, String::from_utf8_lossy(&bytes).into_owned()))
 }
 
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+#[tauri::command]
+async fn desktop_update(
+    app: tauri::AppHandle,
+    install: Option<String>,
+) -> Result<Option<String>, String> {
+    use tauri_plugin_updater::UpdaterExt;
+    let updater = app
+        .updater_builder()
+        .timeout(std::time::Duration::from_secs(90))
+        .build()
+        .map_err(|_| "更新配置不可用")?;
+    let Some(update) = updater
+        .check()
+        .await
+        .map_err(|_| "无法连接更新服务，请稍后重试")?
+    else {
+        return Ok(None);
+    };
+    if let Some(version) = install {
+        if version != update.version {
+            return Err("可用版本已变化，请重新检查".into());
+        }
+        update
+            .download_and_install(|_, _| {}, || {})
+            .await
+            .map_err(|_| "下载、签名验证或安装未成功，请稍后重试")?;
+        app.restart();
+    }
+    Ok(Some(update.version))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![dav, dav_secret])
+    let builder = tauri::Builder::default();
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    let builder = builder
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .invoke_handler(tauri::generate_handler![dav, dav_secret, desktop_update]);
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let builder = builder.invoke_handler(tauri::generate_handler![dav, dav_secret]);
+    builder
         .run(tauri::generate_context!())
         .expect("error while building tauri application");
 }

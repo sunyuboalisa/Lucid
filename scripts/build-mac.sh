@@ -25,4 +25,7 @@ cmp src-tauri/icons/icon.icns "$app/Contents/Resources/icon.icns"
 codesign --verify --deep --strict "$app"
 exe=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$app/Contents/Info.plist")
 lipo "$app/Contents/MacOS/$exe" -verify_arch arm64 x86_64
+if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+  COPYFILE_DISABLE=1 tar -czf "$PWD/artifacts/Lucid-$version-macOS-universal.app.tar.gz" -C "$mount_dir" Lucid.app
+fi
 echo "安装包 $disk"

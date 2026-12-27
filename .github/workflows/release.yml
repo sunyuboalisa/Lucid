@@ -93,6 +93,27 @@ jobs:
           pattern: Lucid-*
           merge-multiple: true
           path: artifacts
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Prepare locked signing tool
+        run: |
+          npm install -g pnpm@10.18.1
+          pnpm install --frozen-lockfile --ignore-scripts
+      - name: Sign updater packages
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+        run: |
+          set -euo pipefail
+          test -n "$TAURI_SIGNING_PRIVATE_KEY"
+          version=$(node scripts/version.mjs)
+          for file in artifacts/*.msi artifacts/*.app.tar.gz; do
+            test -s "$file"
+            pnpm exec tauri signer sign --app-version "$version" "$file" >/dev/null
+            test -s "$file.sig"
+          done
       - name: Verify files and publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -102,7 +123,8 @@ jobs:
           tag="v$version"
           test -s "artifacts/Lucid-$version-Windows-x64.msi"
           test -s "artifacts/Lucid-$version-macOS-universal.dmg"
-          (cd artifacts && sha256sum *.msi *.dmg > SHA256SUMS.txt)
+          node scripts/update-manifest.mjs
+          (cd artifacts && sha256sum *.msi *.dmg *.app.tar.gz *.sig latest.json > SHA256SUMS.txt)
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "::error::Release already exists: $tag"
             exit 1
@@ -111,6 +133,5 @@ jobs:
             echo "::error::Tag already exists: $tag"
             exit 1
           fi
-          gh release create "$tag" artifacts/*.msi artifacts/*.dmg artifacts/SHA256SUMS.txt \
+          gh release create "$tag" artifacts/* \
             --target "$GITHUB_SHA" --title "Lucid $tag" --notes-file "releases/$tag.md"
-

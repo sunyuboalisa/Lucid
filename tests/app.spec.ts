@@ -243,3 +243,26 @@ test('记住密码、刷新、修改触发同步和移除凭据',async({page,bas
  }))
  expect(count).toBe(0)
 })
+
+test('桌面更新须确认，网页不显示入口',async({page})=>{
+ await page.goto('/')
+ await page.getByRole('button',{name:'更多'}).click()
+ await expect(page.getByText('检查更新')).toHaveCount(0)
+ await page.addInitScript(()=>{
+  const w=window as any
+  w.calls=[]
+  w.__TAURI__={core:{invoke:async(command:string,args:{install:string|null})=>{
+   if(command!=='desktop_update') throw Error(command)
+   w.calls.push(args.install)
+   return args.install?null:'0.1.3'
+  }}}
+ })
+ await page.reload()
+ await expect(page.getByText('发现新版本 0.1.3')).toBeVisible({timeout:10000})
+ await page.getByText('稍后').click()
+ expect(await page.evaluate(()=>(window as any).calls)).toEqual([null])
+ await page.getByRole('button',{name:'更多'}).click()
+ await page.getByText('检查更新').click()
+ await page.getByText('下载并安装').click()
+ expect(await page.evaluate(()=>(window as any).calls)).toEqual([null,null,'0.1.3'])
+})
